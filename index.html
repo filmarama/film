@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Film Denizi</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #090d16;
+            --card-bg: rgba(22, 30, 46, 0.75);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --accent-glow: rgba(6, 182, 212, 0.25);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --badge-new: #10b981;
+            --heart-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 50% 0%, #172554 0%, var(--bg-main) 70%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            padding: 18px 16px 40px 16px;
+            min-height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .logo-container {
+            width: 70px;
+            height: 70px;
+            border-radius: 18px;
+            padding: 2px;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            box-shadow: 0 4px 20px rgba(56, 189, 248, 0.35);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .logo-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 16px;
+            background: #fff;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 3px;
+            font-weight: 500;
+        }
+
+        /* Ana Sekmeler */
+        .tab-bar {
+            display: flex;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--card-border);
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            gap: 4px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 9px 8px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 12.5px;
+            font-family: inherit;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(59, 130, 246, 0.2));
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        /* Koleksiyon / Seri Yatay Filtresi */
+        .series-bar {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 8px;
+            scrollbar-width: none;
+        }
+        .series-bar::-webkit-scrollbar { display: none; }
+
+        .series-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .series-chip.active {
+            background: #38bdf8;
+            color: #090d16;
+            font-weight: 700;
+            border-color: #38bdf8;
+        }
+
+        /* Arama Kutusu ve Rastgele Butonu */
+        .search-container {
+            position: sticky;
+            top: 10px;
+            z-index: 50;
+            margin-bottom: 14px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .search-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            color: var(--text-muted);
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 13px 38px 13px 40px;
+            border-radius: 14px;
+            border: 1px solid var(--card-border);
+            background: rgba(15, 23, 42, 0.9);
+            color: #fff;
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .search-box:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: pointer;
+            display: none;
+            padding: 4px;
+        }
+
+        .random-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 0 16px;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+            transition: transform 0.15s ease;
+        }
+        .random-btn:active { transform: scale(0.92); }
+
+        /* Bilgi Barı */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .status-pill {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+        }
+
+        /* Film Kartı */
+        .films-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .film-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: transform 0.15s ease;
+        }
+
+        .film-card:active { transform: scale(0.985); }
+
+        .film-info-wrap {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+            gap: 8px;
+        }
+
+        .film-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .film-info h4 {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.3;
+        }
+
+        .new-badge {
+            background: var(--badge-new);
+            color: #042f2e;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 5px;
+            border-radius: 4px;
+            letter-spacing: 0.3px;
+        }
+
+        .film-info p {
+            font-size: 12px;
+            color: #38bdf8;
+            font-weight: 500;
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .fav-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 6px;
+            line-height: 1;
+            color: var(--text-muted);
+            transition: transform 0.15s ease;
+        }
+        .fav-btn.active { color: var(--heart-color); }
+        .fav-btn:active { transform: scale(1.3); }
+
+        .go-btn {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: #ffffff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 10px rgba(6, 182, 212, 0.3);
+        }
+
+        /* Modal (Rastgele Film) */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #111827;
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 24px 20px;
+            width: 100%;
+            max-width: 340px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+
+        .modal-card h3 {
+            font-size: 18px;
+            color: #f8fafc;
+            margin: 12px 0 6px 0;
+        }
+
+        .modal-card p {
+            color: #38bdf8;
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+        .modal-btn-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: #fff;
+        }
+
+        .modal-btn.secondary {
+            background: #1f2937;
+            color: #94a3b8;
+        }
+
+        /* Hızlı Başa Dön Butonu */
+        .scroll-top-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: #ffffff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 18px rgba(6, 182, 212, 0.4);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+            transition: all 0.25s ease;
+            z-index: 90;
+        }
+
+        .scroll-top-btn.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        .scroll-top-btn:active {
+            transform: scale(0.92);
+        }
+
+        .info-message {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13.5px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo-container">
+            <img src="logo.jpg" alt="Logo" class="logo-img" onerror="this.parentElement.style.display='none'">
+        </div>
+        <h1>Film Denizi</h1>
+        <p>Hızlı ve Güncel Film Kataloğu</p>
+    </div>
+
+    <!-- Ana Sekmeler -->
+    <div class="tab-bar">
+        <button id="tabAll" class="tab-btn active" onclick="switchMainTab('all')">🍿 Tümü</button>
+        <button id="tabSeries" class="tab-btn" onclick="switchMainTab('series')">🎬 Film Serileri</button>
+        <button id="tabFavs" class="tab-btn" onclick="switchMainTab('favs')">❤️ Favorilerim</button>
+    </div>
+
+    <!-- Seri Alt Çipleri -->
+    <div id="seriesBar" class="series-bar" style="display: none;">
+        <div class="series-chip active" onclick="filterSeries('marvel', this)">⚡ Marvel</div>
+        <div class="series-chip" onclick="filterSeries('harry_potter', this)">🧙 Harry Potter</div>
+        <div class="series-chip" onclick="filterSeries('fast_furious', this)">🏎️ Hızlı & Öfkeli</div>
+        <div class="series-chip" onclick="filterSeries('lotr', this)">💍 Yüzüklerin Efendisi</div>
+        <div class="series-chip" onclick="filterSeries('john_wick', this)">🎯 John Wick</div>
+        <div class="series-chip" onclick="filterSeries('mission_impossible', this)">🕶️ Görevimiz Tehlike</div>
+        <div class="series-chip" onclick="filterSeries('ice_age', this)">❄️ Buz Devri</div>
+    </div>
+
+    <div class="search-container">
+        <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" class="search-box" placeholder="Film adı veya #etiket ara..." oninput="onSearchChange()">
+            <button id="clearBtn" class="clear-btn" onclick="clearSearch()">✕</button>
+        </div>
+        <button class="random-btn" title="Rastgele Film Öner" onclick="openRandomModal()">🎲</button>
+    </div>
+
+    <div class="status-bar">
+        <span id="viewTitle">Arşiv Listesi</span>
+        <span id="filmCount" class="status-pill">Yükleniyor...</span>
+    </div>
+
+    <div id="filmsList" class="films-grid">
+        <p class="info-message">Katalog yükleniyor...</p>
+    </div>
+
+    <!-- Hızlı Başa Dön Butonu -->
+    <button id="scrollTopBtn" class="scroll-top-btn" title="Başa Dön" onclick="scrollToTop()">↑</button>
+
+    <!-- Rastgele Film Modal -->
+    <div id="randomModal" class="modal-overlay">
+        <div class="modal-card">
+            <div style="font-size: 32px;">🍿</div>
+            <h3 id="randomTitle">Film Adı</h3>
+            <p id="randomTag">#Etiket</p>
+            <div class="modal-btn-row">
+                <button class="modal-btn secondary" onclick="closeRandomModal()">Kapat</button>
+                <button class="modal-btn primary" id="randomGoBtn">Hemen İzle</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram?.WebApp;
+        if (tg) { tg.expand(); tg.ready(); }
+
+        let allFilms = [];
+        let currentTab = 'all';
+        let currentSeries = 'marvel';
+        let favorites = JSON.parse(localStorage.getItem('film_denizi_favs') || '[]');
+
+        const SERIES_MAP = {
+            marvel: ["Iron_Man", "Thor", "Kaptan_Amerika", "Yenilmezler", "Galaksinin_Koruyucuları", "Doktor_Strange", "Örümcek_Adam", "Black_Panther", "Ant_Man", "Eternals", "ShangChi", "Hulk", "KaraDul"],
+            harry_potter: ["Harry_Potter", "Fantastik_Canavarlar"],
+            fast_furious: ["Hızlı_ve_Öfkeli"],
+            lotr: ["Yüzüklerin_Efendisi", "Hobbit"],
+            john_wick: ["John_Wick"],
+            mission_impossible: ["Görevimiz_Tehlike"],
+            ice_age: ["Buz_Devri"]
+        };
+
+        // Türkçe Karakter Normalizasyonu
+        function normalizeText(text) {
+            if (!text) return "";
+            return text
+                .toString()
+                .replace(/İ/g, "i")
+                .replace(/I/g, "ı")
+                .toLowerCase()
+                .replace(/ğ/g, "g")
+                .replace(/ü/g, "u")
+                .replace(/ş/g, "s")
+                .replace(/ı/g, "i")
+                .replace(/ö/g, "o")
+                .replace(/ç/g, "c")
+                .replace(/[^a-z0-9]/g, "");
+        }
+
+        async function loadFilmDatabase() {
+            try {
+                const res = await fetch('filmarama.json');
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+                
+                allFilms = data.slice().reverse();
+                renderView();
+            } catch (err) {
+                console.error("Veri yüklenemedi:", err);
+                document.getElementById('filmsList').innerHTML = `<p class="info-message" style="color:#ef4444;">filmarama.json dosyası yüklenemedi.</p>`;
+                document.getElementById('filmCount').innerText = "0 Film";
+            }
+        }
+
+        function switchMainTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+            
+            document.getElementById('seriesBar').style.display = (tab === 'series') ? 'flex' : 'none';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearBtn').style.display = 'none';
+
+            renderView();
+        }
+
+        function filterSeries(seriesKey, el) {
+            currentSeries = seriesKey;
+            document.querySelectorAll('.series-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            renderView();
+        }
+
+        function toggleFavorite(tag) {
+            if (favorites.includes(tag)) {
+                favorites = favorites.filter(t => t !== tag);
+            } else {
+                favorites.push(tag);
+            }
+            localStorage.setItem('film_denizi_favs', JSON.stringify(favorites));
+            renderView();
+        }
+
+        function renderView() {
+            const rawQuery = document.getElementById('searchInput').value.trim();
+            const queryNorm = normalizeText(rawQuery);
+            let dataset = [];
+
+            if (currentTab === 'all') {
+                document.getElementById('viewTitle').innerText = 'Arşiv Listesi';
+                dataset = allFilms;
+            } else if (currentTab === 'series') {
+                document.getElementById('viewTitle').innerText = 'Film Serisi';
+                const keywords = SERIES_MAP[currentSeries] || [];
+                dataset = allFilms.filter(f => {
+                    const tagNorm = normalizeText(f.tag);
+                    const titleNorm = normalizeText(f.title);
+                    return keywords.some(k => {
+                        const kn = normalizeText(k);
+                        return tagNorm.includes(kn) || titleNorm.includes(kn);
+                    });
+                });
+            } else if (currentTab === 'favs') {
+                document.getElementById('viewTitle').innerText = 'Favorilerim';
+                dataset = allFilms.filter(f => favorites.includes(f.tag));
+            }
+
+            if (queryNorm) {
+                dataset = dataset.filter(film => {
+                    const titleNorm = normalizeText(film.title);
+                    const tagNorm = normalizeText(film.tag);
+                    return titleNorm.includes(queryNorm) || tagNorm.includes(queryNorm);
+                });
+            }
+
+            document.getElementById('filmCount').innerText = `${dataset.length} Film`;
+            renderFilms(dataset);
+        }
+
+        function renderFilms(list) {
+            const container = document.getElementById('filmsList');
+            container.innerHTML = "";
+
+            if (!list || list.length === 0) {
+                container.innerHTML = `<p class="info-message">Sonuç bulunamadı.</p>`;
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+
+            list.forEach((film, index) => {
+                const card = document.createElement('div');
+                card.className = 'film-card';
+                
+                const isRecent = currentTab === 'all' && index < 20;
+                const isFav = favorites.includes(film.tag);
+
+                card.innerHTML = `
+                    <div class="film-info-wrap">
+                        <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite('${film.tag}')">
+                            ${isFav ? '❤️' : '🤍'}
+                        </button>
+                        <div class="film-info">
+                            <div class="title-row">
+                                <h4>${film.title || film.tag.replace('#', '')}</h4>
+                                ${isRecent ? '<span class="new-badge">YENİ</span>' : ''}
+                            </div>
+                            <p>${film.tag}</p>
+                        </div>
+                    </div>
+                    <button class="go-btn" onclick="openFilm('${film.link}')">İzle 🍿</button>
+                `;
+                fragment.appendChild(card);
+            });
+
+            container.appendChild(fragment);
+        }
+
+        function openRandomModal() {
+            if (allFilms.length === 0) return;
+            const randomFilm = allFilms[Math.floor(Math.random() * allFilms.length)];
+            
+            document.getElementById('randomTitle').innerText = randomFilm.title || randomFilm.tag.replace('#','');
+            document.getElementById('randomTag').innerText = randomFilm.tag;
+            document.getElementById('randomGoBtn').onclick = () => openFilm(randomFilm.link);
+
+            document.getElementById('randomModal').classList.add('show');
+        }
+
+        function closeRandomModal() {
+            document.getElementById('randomModal').classList.remove('show');
+        }
+
+        function onSearchChange() {
+            const val = document.getElementById('searchInput').value;
+            document.getElementById('clearBtn').style.display = val ? 'block' : 'none';
+            renderView();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = "";
+            document.getElementById('clearBtn').style.display = 'none';
+            input.focus();
+            renderView();
+        }
+
+        function openFilm(link) {
+            if (tg && tg.openTelegramLink) {
+                tg.openTelegramLink(link);
+            } else {
+                window.open(link, '_blank');
+            }
+        }
+
+        // Sayfa kaydırıldığında yukarı çık butonunu göster/gizle
+        window.addEventListener('scroll', () => {
+            const btn = document.getElementById('scrollTopBtn');
+            if (window.scrollY > 300) {
+                btn.classList.add('visible');
+            } else {
+                btn.classList.remove('visible');
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        loadFilmDatabase();
+    </script>
+</body>
+</html>
