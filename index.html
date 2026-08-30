@@ -21,6 +21,7 @@
             --text-muted: #94a3b8;
             --badge-new: #10b981;
             --heart-color: #ef4444;
+            --marvel-red: #e62429;
         }
 
         * {
@@ -98,7 +99,6 @@
             border-radius: 12px;
             margin-bottom: 12px;
             gap: 4px;
-            overflow-x: auto;
         }
 
         .tab-btn {
@@ -151,6 +151,12 @@
             color: #090d16;
             font-weight: 700;
             border-color: #38bdf8;
+        }
+
+        .series-chip.marvel-chip.active {
+            background: #e62429;
+            color: #ffffff;
+            border-color: #e62429;
         }
 
         /* Arama Kutusu ve Rastgele Butonu */
@@ -268,6 +274,26 @@
 
         .film-card:active { transform: scale(0.985); }
 
+        .film-card.marvel-card {
+            border-left: 3px solid #e62429;
+        }
+
+        .order-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            background: rgba(230, 36, 41, 0.15);
+            color: #ef4444;
+            font-size: 12px;
+            font-weight: 800;
+            border-radius: 8px;
+            border: 1px solid rgba(230, 36, 41, 0.3);
+            margin-right: 4px;
+            flex-shrink: 0;
+        }
+
         .film-info-wrap {
             display: flex;
             align-items: center;
@@ -344,6 +370,11 @@
             box-shadow: 0 2px 10px rgba(6, 182, 212, 0.3);
         }
 
+        .go-btn.marvel-btn {
+            background: linear-gradient(135deg, #e62429 0%, #b91c1c 100%);
+            box-shadow: 0 2px 10px rgba(230, 36, 41, 0.35);
+        }
+
         /* Modal (Rastgele Film) */
         .modal-overlay {
             position: fixed;
@@ -413,7 +444,6 @@
             color: #94a3b8;
         }
 
-        /* Hızlı Başa Dön Butonu */
         .scroll-top-btn {
             position: fixed;
             bottom: 24px;
@@ -444,10 +474,6 @@
             transform: translateY(0);
         }
 
-        .scroll-top-btn:active {
-            transform: scale(0.92);
-        }
-
         .info-message {
             text-align: center;
             color: var(--text-muted);
@@ -475,7 +501,7 @@
 
     <!-- Seri Alt Çipleri -->
     <div id="seriesBar" class="series-bar" style="display: none;">
-        <div class="series-chip active" onclick="filterSeries('marvel', this)">⚡ Marvel</div>
+        <div class="series-chip marvel-chip active" onclick="filterSeries('marvel', this)">⚡ Marvel Sırası</div>
         <div class="series-chip" onclick="filterSeries('harry_potter', this)">🧙 Harry Potter</div>
         <div class="series-chip" onclick="filterSeries('fast_furious', this)">🏎️ Hızlı & Öfkeli</div>
         <div class="series-chip" onclick="filterSeries('lotr', this)">💍 Yüzüklerin Efendisi</div>
@@ -502,7 +528,6 @@
         <p class="info-message">Katalog yükleniyor...</p>
     </div>
 
-    <!-- Hızlı Başa Dön Butonu -->
     <button id="scrollTopBtn" class="scroll-top-btn" title="Başa Dön" onclick="scrollToTop()">↑</button>
 
     <!-- Rastgele Film Modal -->
@@ -527,8 +552,40 @@
         let currentSeries = 'marvel';
         let favorites = JSON.parse(localStorage.getItem('film_denizi_favs') || '[]');
 
+        // MCU Kronolojik Hikaye İzleme Sırası (Kanal Etiket Eşleştirmesi)
+        const MARVEL_ORDER = [
+            { order: 1, title: "İlk Yenilmez: Kaptan Amerika", tag: "#İlk_Yenilmez_Kaptan_Amerika" },
+            { order: 2, title: "Kaptan Marvel", tag: "#Kaptan_Marvel" },
+            { order: 3, title: "Demir Adam 1 (Iron Man)", tag: "#Iron_Man1" },
+            { order: 4, title: "Demir Adam 2 (Iron Man 2)", tag: "#Iron_Man2" },
+            { order: 5, title: "İnanılmaz Hulk", tag: "#The_Incredible_Hulk" },
+            { order: 6, title: "Thor 1: Tanrının Çekici", tag: "#Thor1_Tanrının_Çekici" },
+            { order: 7, title: "Yenilmezler 1 (The Avengers)", tag: "#Yenilmezler1_The_Avengers" },
+            { order: 8, title: "Demir Adam 3 (Iron Man 3)", tag: "#Iron_Man3" },
+            { order: 9, title: "Thor 2: Karanlık Dünya", tag: "#Thor2_Karanlık_Dünya" },
+            { order: 10, title: "Kaptan Amerika 2: Kış Askeri", tag: "#Kaptan_Amerika_2_Kış_Askeri" },
+            { order: 11, title: "Galaksinin Koruyucuları 1", tag: "#Galaksinin_Koruyucuları1" },
+            { order: 12, title: "Galaksinin Koruyucuları 2", tag: "#Galaksinin_Koruyucuları2" },
+            { order: 13, title: "Yenilmezler 2: Ultron Çağı", tag: "#Yenilmezler2_Ultron_Çağı" },
+            { order: 14, title: "Karınca Adam 1 (Ant-Man)", tag: "#Karınca_Adam1" },
+            { order: 15, title: "Kaptan Amerika 3: Kahramanların Savaşı", tag: "#Kaptan_Amerika_3_Kahramanların_Savaşı" },
+            { order: 16, title: "Kara Dul (Black Widow)", tag: "#KaraDul__Black_Widow" },
+            { order: 17, title: "Örümcek Adam: Eve Dönüş", tag: "#Örümcek_Adam_Eve_Dönüş" },
+            { order: 18, title: "Kara Panter 1 (Black Panther)", tag: "#Black_Panther1" },
+            { order: 19, title: "Doktor Strange 1", tag: "#Doktor_Strange1" },
+            { order: 20, title: "Thor 3: Ragnarok", tag: "#Thor3_Ragnarok" },
+            { order: 21, title: "Karınca Adam ve Eşek Arısı", tag: "#Karınca_Adam_ve_Eşek_Arısı" },
+            { order: 22, title: "Yenilmezler 3: Sonsuzluk Savaşı", tag: "#Yenilmezler3_Sonsuzluk_Savaşı" },
+            { order: 23, title: "Yenilmezler 4: Son Oyun (Endgame)", tag: "#Yenilmezler4_Son_Oyun" },
+            { order: 24, title: "Shang-Chi ve On Halka Efsanesi", tag: "#ShangChi_ve_On_Halka_Efsanesi" },
+            { order: 25, title: "Eternals", tag: "#Eternals" },
+            { order: 26, title: "Örümcek Adam: Evden Uzakta", tag: "#Örümcek_Adam_Evden_Uzakta" },
+            { order: 27, title: "Örümcek Adam: Eve Dönüş Yok", tag: "#Örümcek_Adam_Eve_Dönüş_Yok" },
+            { order: 28, title: "Doktor Strange 2: Çoklu Evren Çılgınlığında", tag: "#Doktor_Strange2_Çoklu_Evren_Çılgınlığında" },
+            { order: 29, title: "Thor 4: Aşk ve Gök Gürültüsü", tag: "#Thor4_Aşk_ve_Gök_Gürültüsü" }
+        ];
+
         const SERIES_MAP = {
-            marvel: ["Iron_Man", "Thor", "Kaptan_Amerika", "Yenilmezler", "Galaksinin_Koruyucuları", "Doktor_Strange", "Örümcek_Adam", "Black_Panther", "Ant_Man", "Eternals", "ShangChi", "Hulk", "KaraDul"],
             harry_potter: ["Harry_Potter", "Fantastik_Canavarlar"],
             fast_furious: ["Hızlı_ve_Öfkeli"],
             lotr: ["Yüzüklerin_Efendisi", "Hobbit"],
@@ -537,7 +594,6 @@
             ice_age: ["Buz_Devri"]
         };
 
-        // Türkçe Karakter Normalizasyonu
         function normalizeText(text) {
             if (!text) return "";
             return text
@@ -598,25 +654,45 @@
             renderView();
         }
 
+        function getMarvelFilmsWithLinks() {
+            return MARVEL_ORDER.map(m => {
+                const targetTagNorm = normalizeText(m.tag);
+                const match = allFilms.find(f => {
+                    const tagNorm = normalizeText(f.tag);
+                    return tagNorm.includes(targetTagNorm) || targetTagNorm.includes(tagNorm);
+                });
+                return {
+                    order: m.order,
+                    title: m.title,
+                    tag: match ? match.tag : m.tag,
+                    link: match ? match.link : `https://t.me/c/1225985588?q=${encodeURIComponent(m.title)}`
+                };
+            });
+        }
+
         function renderView() {
             const rawQuery = document.getElementById('searchInput').value.trim();
             const queryNorm = normalizeText(rawQuery);
             let dataset = [];
+            let isMarvel = false;
 
             if (currentTab === 'all') {
                 document.getElementById('viewTitle').innerText = 'Arşiv Listesi';
                 dataset = allFilms;
             } else if (currentTab === 'series') {
-                document.getElementById('viewTitle').innerText = 'Film Serisi';
-                const keywords = SERIES_MAP[currentSeries] || [];
-                dataset = allFilms.filter(f => {
-                    const tagNorm = normalizeText(f.tag);
-                    const titleNorm = normalizeText(f.title);
-                    return keywords.some(k => {
-                        const kn = normalizeText(k);
-                        return tagNorm.includes(kn) || titleNorm.includes(kn);
+                if (currentSeries === 'marvel') {
+                    document.getElementById('viewTitle').innerText = 'MCU Kronolojik İzleme Sırası';
+                    dataset = getMarvelFilmsWithLinks();
+                    isMarvel = true;
+                } else {
+                    document.getElementById('viewTitle').innerText = 'Film Serisi';
+                    const keywords = SERIES_MAP[currentSeries] || [];
+                    dataset = allFilms.filter(f => {
+                        const tag = (f.tag || "").toLowerCase();
+                        const title = (f.title || "").toLowerCase();
+                        return keywords.some(k => tag.includes(k.toLowerCase()) || title.includes(k.toLowerCase().replace(/_/g, ' ')));
                     });
-                });
+                }
             } else if (currentTab === 'favs') {
                 document.getElementById('viewTitle').innerText = 'Favorilerim';
                 dataset = allFilms.filter(f => favorites.includes(f.tag));
@@ -631,10 +707,10 @@
             }
 
             document.getElementById('filmCount').innerText = `${dataset.length} Film`;
-            renderFilms(dataset);
+            renderFilms(dataset, isMarvel);
         }
 
-        function renderFilms(list) {
+        function renderFilms(list, isMarvel = false) {
             const container = document.getElementById('filmsList');
             container.innerHTML = "";
 
@@ -647,16 +723,19 @@
 
             list.forEach((film, index) => {
                 const card = document.createElement('div');
-                card.className = 'film-card';
+                card.className = `film-card ${isMarvel ? 'marvel-card' : ''}`;
                 
                 const isRecent = currentTab === 'all' && index < 20;
                 const isFav = favorites.includes(film.tag);
+                const orderBadge = isMarvel ? `<span class="order-badge">${film.order}</span>` : '';
+                const btnClass = isMarvel ? 'go-btn marvel-btn' : 'go-btn';
 
                 card.innerHTML = `
                     <div class="film-info-wrap">
+                        ${!isMarvel ? `
                         <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite('${film.tag}')">
                             ${isFav ? '❤️' : '🤍'}
-                        </button>
+                        </button>` : orderBadge}
                         <div class="film-info">
                             <div class="title-row">
                                 <h4>${film.title || film.tag.replace('#', '')}</h4>
@@ -665,7 +744,7 @@
                             <p>${film.tag}</p>
                         </div>
                     </div>
-                    <button class="go-btn" onclick="openFilm('${film.link}')">İzle 🍿</button>
+                    <button class="${btnClass}" onclick="openFilm('${film.link}')">İzle 🍿</button>
                 `;
                 fragment.appendChild(card);
             });
@@ -710,7 +789,6 @@
             }
         }
 
-        // Sayfa kaydırıldığında yukarı çık butonunu göster/gizle
         window.addEventListener('scroll', () => {
             const btn = document.getElementById('scrollTopBtn');
             if (window.scrollY > 300) {
