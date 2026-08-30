@@ -159,6 +159,48 @@
             border-color: #e62429;
         }
 
+        /* Tür Filtre Barı */
+        .genre-bar {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 8px;
+            scrollbar-width: none;
+        }
+        .genre-bar::-webkit-scrollbar { display: none; }
+
+        .genre-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .genre-chip.active {
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            color: #090d16;
+            font-weight: 700;
+            border-color: transparent;
+        }
+
+        .film-genre-tag {
+            display: inline-block;
+            margin-top: 3px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.12);
+            border-radius: 8px;
+            padding: 1px 7px;
+        }
+
         /* Arama Kutusu ve Rastgele Butonu */
         .search-container {
             position: sticky;
@@ -519,6 +561,9 @@
         <button class="random-btn" title="Rastgele Film Öner" onclick="openRandomModal()">🎲</button>
     </div>
 
+    <!-- Tür Filtre Çipleri -->
+    <div id="genreBar" class="genre-bar" style="display: none;"></div>
+
     <div class="status-bar">
         <span id="viewTitle">Arşiv Listesi</span>
         <span id="filmCount" class="status-pill">Yükleniyor...</span>
@@ -550,6 +595,7 @@
         let allFilms = [];
         let currentTab = 'all';
         let currentSeries = 'marvel';
+        let currentGenre = 'all';
         let favorites = JSON.parse(localStorage.getItem('film_denizi_favs') || '[]');
 
         // MCU Kronolojik Hikaye İzleme Sırası (Kanal Etiket Eşleştirmesi)
@@ -617,6 +663,7 @@
                 const data = await res.json();
                 
                 allFilms = data.slice().reverse();
+                populateGenreBar();
                 renderView();
             } catch (err) {
                 console.error("Veri yüklenemedi:", err);
@@ -631,9 +678,41 @@
             document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
             
             document.getElementById('seriesBar').style.display = (tab === 'series') ? 'flex' : 'none';
+            document.getElementById('genreBar').style.display = (tab === 'series' || genreList.length === 0) ? 'none' : 'flex';
             document.getElementById('searchInput').value = '';
             document.getElementById('clearBtn').style.display = 'none';
 
+            renderView();
+        }
+
+        let genreList = [];
+
+        function populateGenreBar() {
+            const set = new Set();
+            allFilms.forEach(f => {
+                if (Array.isArray(f.tur)) {
+                    f.tur.forEach(g => { if (g) set.add(g); });
+                }
+            });
+            genreList = Array.from(set).sort((a, b) => a.localeCompare('tr'));
+
+            const bar = document.getElementById('genreBar');
+            if (genreList.length === 0) {
+                bar.style.display = 'none';
+                bar.innerHTML = '';
+                return;
+            }
+
+            bar.innerHTML = `<div class="genre-chip active" onclick="filterGenre('all', this)">🎞️ Tüm Türler</div>` +
+                genreList.map(g => `<div class="genre-chip" onclick="filterGenre('${g.replace(/'/g, "\\'")}', this)">${g}</div>`).join('');
+
+            bar.style.display = (currentTab === 'series') ? 'none' : 'flex';
+        }
+
+        function filterGenre(genre, el) {
+            currentGenre = genre;
+            document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
             renderView();
         }
 
@@ -698,6 +777,10 @@
                 dataset = allFilms.filter(f => favorites.includes(f.tag));
             }
 
+            if (!isMarvel && currentGenre !== 'all') {
+                dataset = dataset.filter(film => Array.isArray(film.tur) && film.tur.includes(currentGenre));
+            }
+
             if (queryNorm) {
                 dataset = dataset.filter(film => {
                     const titleNorm = normalizeText(film.title);
@@ -742,6 +825,7 @@
                                 ${isRecent ? '<span class="new-badge">YENİ</span>' : ''}
                             </div>
                             <p>${film.tag}</p>
+                            ${Array.isArray(film.tur) && film.tur.length ? `<span class="film-genre-tag">${film.tur.join(' • ')}</span>` : ''}
                         </div>
                     </div>
                     <button class="${btnClass}" onclick="openFilm('${film.link}')">İzle 🍿</button>
