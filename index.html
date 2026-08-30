@@ -694,7 +694,7 @@
                     f.tur.forEach(g => { if (g) set.add(g); });
                 }
             });
-            genreList = Array.from(set).sort((a, b) => a.localeCompare('tr'));
+            genreList = Array.from(set).sort((a, b) => a.localeCompare(b, 'tr'));
 
             const bar = document.getElementById('genreBar');
             if (genreList.length === 0) {
